@@ -38,22 +38,43 @@ FAKE_PYTHON = r"""#!/usr/bin/env bash
 if [ "$1" = "-c" ]; then
     exec python3 "$@"
 fi
+if [ "$1" = "-m" ] && [ "$2" = "pip" ]; then
+    printf 'PIP %s\n' "$*" >> "$CAPTURE"
+    exit "${PIP_RC:-0}"
+fi
 {
     printf 'ARGS %s\n' "$*"
     printf 'PYTHONPATH %s\n' "$PYTHONPATH"
     if [ "${CIVITAI_TOKEN:-}" = "$EXPECT_TOKEN" ]; then echo "TOKEN_ENV ok"; fi
 } >> "$CAPTURE"
-exit 0
+if [ "${FAKE_MODE:-listen}" = "crash" ]; then
+    exit 1
+fi
+# Behave like the server: listen on the --port it was given (the last arg).
+exec python3 -c '
+import socket, sys, time
+s = socket.socket()
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(("127.0.0.1", int(sys.argv[1])))
+s.listen()
+time.sleep(30)
+' "${@: -1}"
 """
 
 HARNESS = r"""
 report_kv() { printf 'KV %s=%s\n' "$1" "$2" >> "$CAPTURE"; }
 report_warn() { printf 'WARN %s\n' "$1" >> "$CAPTURE"; }
 template_json_get() { printf '%s' "$TJ_VALUE"; }
-prepare_civitai_downloader() { echo PREPARE >> "$CAPTURE"; return "${PREP_RC:-0}"; }
+_civitai_source_is_valid() { echo SOURCE_CHECK >> "$CAPTURE"; return "${SOURCE_RC:-0}"; }
+_civitai_dependencies_ready() { return "${DEPS_RC:-0}"; }
+prepare_civitai_downloader() { echo PREPARE_CALLED >> "$CAPTURE"; return 0; }
 source "$LAUNCHER"
 start_lora_manager
-if [ -n "${LORA_MANAGER_PID:-}" ]; then wait "$LORA_MANAGER_PID"; fi
+if [ -n "${LORA_MANAGER_PID:-}" ]; then
+    kill "$LORA_MANAGER_PID" 2>/dev/null
+    wait "$LORA_MANAGER_PID" 2>/dev/null
+fi
+true
 """
 
 
@@ -78,6 +99,9 @@ class LauncherTests(unittest.TestCase):
             "PERSIST_ROOT": str(self.persist),
             "CIVITAI_PYTHON": str(self.fake),
             "CIVITAI_VENDOR_DIR": str(runtime / "vendor" / "civitai_downloader"),
+            "CIVITAI_REQUIREMENTS": str(
+                runtime / "vendor" / "civitai_downloader" / "requirements.txt"
+            ),
             "CIVITAI_TOKEN": SECRET,
             "EXPECT_TOKEN": SECRET,
             "TJ_VALUE": "",
@@ -105,7 +129,10 @@ class LauncherTests(unittest.TestCase):
         self.assertIn(f"PYTHONPATH {CIVITAI_VENDOR}", captured)
         self.assertIn("TOKEN_ENV ok", captured)
         self.assertIn("KV lora_manager=8190", captured)
-        self.assertIn("PREPARE", captured)
+        self.assertIn("SOURCE_CHECK", captured)
+        # Never the shared pip install into ComfyUI's environment.
+        self.assertNotIn("PREPARE_CALLED", captured)
+        self.assertNotIn("PIP", captured)
         self.assertNotIn("WARN", captured)
         self.assertTrue(loras.is_dir())
         argv_line = next(line for line in captured.splitlines() if line.startswith("ARGS"))
@@ -135,18 +162,40 @@ class LauncherTests(unittest.TestCase):
             )
             if not launched:
                 self.assertIn("KV lora_manager=off", captured)
-                self.assertNotIn("PREPARE", captured)
+                self.assertNotIn("SOURCE_CHECK", captured)
         self.assertFalse(boot_report.lora_manager_enabled({"lora_manager": False}))
         self.assertTrue(boot_report.lora_manager_enabled({}))
 
+    def test_mismatched_requests_goes_to_a_private_target_dir(self):
+        _, captured = self.run_launcher(DEPS_RC="1")
+        pip = next(line for line in captured.splitlines() if line.startswith("PIP"))
+        self.assertIn("--target /tmp/lora_manager_deps", pip)
+        self.assertIn(f"PYTHONPATH /tmp/lora_manager_deps:{CIVITAI_VENDOR}", captured)
+        self.assertIn("KV lora_manager=8190", captured)
+        # Already prepared by CivitAI boot downloads: no install at all.
+        self.capture.unlink()
+        _, captured = self.run_launcher(DEPS_RC="1", CIVITAI_PREPARE_STATE="ready")
+        self.assertNotIn("PIP", captured)
+        self.assertIn(f"PYTHONPATH {CIVITAI_VENDOR}\n", captured)
+
     def test_downloader_failure_skips(self):
-        _, captured = self.run_launcher(PREP_RC="1")
+        _, captured = self.run_launcher(SOURCE_RC="1")
         self.assertIn("WARN LoRA Manager not started", captured)
+        self.assertNotIn("ARGS", captured)
+        self.capture.unlink()
+        _, captured = self.run_launcher(DEPS_RC="1", PIP_RC="3")
+        self.assertIn("installing its dependency failed", captured)
         self.assertNotIn("ARGS", captured)
         self.capture.unlink()
         _, captured = self.run_launcher(CIVITAI_PREPARE_STATE="failed")
         self.assertIn("WARN LoRA Manager not started", captured)
         self.assertNotIn("ARGS", captured)
+
+    def test_server_that_dies_at_startup_is_not_reported(self):
+        _, captured = self.run_launcher(FAKE_MODE="crash")
+        self.assertIn("ARGS", captured)
+        self.assertIn("WARN LoRA Manager exited at startup", captured)
+        self.assertNotIn("KV lora_manager=", captured)
 
     def test_tampered_snapshot_is_refused(self):
         runtime = self.tmp / "runtime"

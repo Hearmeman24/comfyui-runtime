@@ -1,7 +1,7 @@
 # LoRA Manager provenance
 
 - Source repository: https://github.com/Hearmeman24/CivitAI_Downloader
-- Source revision: `1f436ffc84a1378d48d85f0674ffc7ade808f056`
+- Source revision: `8610d42da68f32e8bfd7089a8e064daa0afae59a`
 - Source branch: `claude/eloquent-cerf-s81yaq` (not yet merged to upstream `main`)
 - Files: `lora_manager.py` and `lora_manager_static/{index.html,app.js,app.css}`, copied byte for byte; `SHA256SUMS` lists all four
 - Imports: `download_with_aria` from `vendor/civitai_downloader/` (unchanged at `c48a41b4…`), placed on `PYTHONPATH` by `src/lora_manager.sh`

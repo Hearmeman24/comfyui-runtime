@@ -32,6 +32,8 @@ behind them. Read it before changing anything.
 | `src/hf_download_manager.py` | Unified model downloader (HF, aria2c, gdown) |
 | `src/civitai_downloads.sh` | Validates, prepares, schedules, and joins runtime-owned CivitAI downloads |
 | `vendor/civitai_downloader/` | Canonical CivitAI downloader snapshot, dependency pin, checksum, license notice, and provenance |
+| `src/lora_manager.sh` | Starts the LoRA Manager page (port 8190) at boot; `"lora_manager": false` in template.json opts out |
+| `vendor/lora_manager/` | LoRA Manager server and page snapshot from `CivitAI_Downloader`, with checksums and provenance |
 | `src/provisioner.py` | Registry walker, workflow copier, quant rewrite |
 | `src/start.sh` | Shared boot script |
 | `src/sage_probe.py` | SageAttention kernel probe |

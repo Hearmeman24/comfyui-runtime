@@ -1,5 +1,27 @@
 # Adding models
 
+<!-- IF-LORA-MANAGER -->
+## The easy way: the LoRA Manager page
+
+Your pod has a page for adding LoRAs while it runs. On RunPod click
+Connect, then open port 8190.
+
+1. Paste a link and click Download. It takes CivitAI model pages, Hugging
+   Face file links, and any link that ends in .safetensors, like the LoRAs
+   from my LoRA Trainer.
+2. If the CivitAI model has more than one version or file, the page asks
+   which one you want.
+3. When it says Ready, go back to ComfyUI and press R to refresh.
+
+The My LoRAs tab shows every LoRA on your pod with its preview and trigger
+words. Click the trigger words to copy them.
+
+CivitAI downloads need your CivitAI token. Set it in the template before
+you deploy, as shown below. If you forgot, the page lets you paste it for
+this session only. Like your other ports, anyone with your pod URL can
+open this page, so keep the URL private.
+
+<!-- END-IF-LORA-MANAGER -->
 ## Download any CivitAI model straight into your pod
 
 My templates can pull LoRAs and checkpoints from CivitAI for you at boot.
@@ -41,6 +63,11 @@ https://civitai.red/articles/12333/how-to-use-hearmemans-civitai-downloader-when
 
 ## Add a LoRA from Hugging Face
 
+<!-- IF-LORA-MANAGER -->
+The LoRA Manager page above is the easiest way. Paste the link to the
+.safetensors file there. If you prefer a terminal:
+
+<!-- END-IF-LORA-MANAGER -->
 1. On huggingface.co, open the page of the LoRA you want. Click "Files and
    versions". Right click the download arrow next to the .safetensors file
    and copy the link.

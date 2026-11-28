@@ -332,7 +332,7 @@ pins, sage on/off").
     }
   },
   "sage": true,                          // false skips the whole sage phase: no install, no probe
-  "jupyter": true                        // optional, default TRUE; only false — in any case, the
+  "jupyter": true,                       // optional, default TRUE; only false — in any case, the
                                          //   value is lowercased — skips the JupyterLab launch
                                          //   entirely (`src/start.sh` :192,:207, the
                                          //   JUPYTER-LAUNCH block). Case-insensitive because this
@@ -344,6 +344,13 @@ pins, sage on/off").
                                          //   publish 8188 only — leaving 8888 off the RunPod
                                          //   template hides the proxy route but still runs and
                                          //   binds the process.
+  "lora_manager": true                   // optional, default TRUE; same rule as "jupyter" (only a
+                                         //   whitespace- and case-insensitive false disables).
+                                         //   false skips the LoRA Manager page
+                                         //   (`src/lora_manager.sh`) and drops the notes'
+                                         //   IF-LORA-MANAGER sections. The page is unauthenticated
+                                         //   like 8188: it can download into models/loras and
+                                         //   delete files there, using the pod's CivitAI token.
 }
 ```
 
@@ -837,6 +844,7 @@ Not called by `start.sh`; listed so slices E and D freeze the same surface.
 | `civitai_token` / `CIVITAI_TOKEN` / `CIVITAI_API_KEY` | unset | all three accepted; `CIVITAI_API_KEY` is mapped then unset before downloader children start |
 | `HF_LOCAL_STAGE` | `/hf_stage` | where models download to and live until `volume_sync.py` copies them to the volume |
 | `PERSIST_MODELS_TO_VOLUME` | `true` | background-copy locally staged models to the network volume; only a stripped, case-insensitive literal `false` disables it. Has no effect without a network volume or on models that stage directly on the volume |
+| `LORA_MANAGER_PORT` | `8190` | port of the LoRA Manager page; must be 1024-65535 and not 8188/8888, else the page is skipped with a warning. The RunPod template must publish it as an HTTP port |
 | `COMFY_EXTRA_ARGS` | unset | appended verbatim to the ComfyUI launch, word-split. Escape hatch for upstream bugs without cutting a tag; echoed at boot when set (`src/start.sh:628-637`) |
 | per-template flags, quant/precision/variant envs | per `template.json` | §3, §5 |
 | `CUDA_VARIANT` | dead at boot | the sage path no longer reads it (selection is by `torch.version.cuda`, plan D9); the env survives only as a Docker build ARG in templates |

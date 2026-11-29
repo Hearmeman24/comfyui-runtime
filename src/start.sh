@@ -430,6 +430,14 @@ fi
 source "$RUNTIME_DIR/src/civitai_downloads.sh"
 prepare_civitai_downloads_if_requested
 
+# LoRA Manager web page (port 8190). Started here, before the long download
+# phase, so customers can browse and add LoRAs while the pod is still booting.
+# It reuses the downloader prepared just above. "lora_manager": false in
+# template.json opts a template out.
+# shellcheck disable=SC1091
+source "$RUNTIME_DIR/src/lora_manager.sh"
+start_lora_manager
+
 # ---------------------------------------------------------------------------
 # SageAttention (CONTRACTS.md sections 8/9, plan D9; EXECUTION.md E10).
 # The wheel install and the kernel probe run in ONE background subshell so

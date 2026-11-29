@@ -283,6 +283,17 @@ def header(kv) -> str:
     return "  ComfyUI status unknown (liveness check did not run)"
 
 
+def lora_manager_rows(kv) -> list:
+    """The LoRA Manager page, when src/lora_manager.sh started it."""
+    port = kv.get("lora_manager", "").strip()
+    if not port.isdigit():
+        return []
+    pod_id = kv.get("pod_id", "").strip()
+    where = (f"https://{pod_id}-{port}.proxy.runpod.net" if pod_id
+             else f"port {port}")
+    return [row("LoRA page", where)]
+
+
 def render_report(kv, warnings, manifest, provision, hf_status,
                   template) -> str:
     gpu = kv.get("gpu_name", "").strip() or "unknown"
@@ -297,6 +308,7 @@ def render_report(kv, warnings, manifest, provision, hf_status,
     lines += model_rows(manifest, provision, hf_status)
     lines += volume_copy_rows(manifest)
     lines.append(workflow_row(provision, template))
+    lines += lora_manager_rows(kv)
     lines += warning_rows(warnings)
     lines.append(RULE)
     return "\n".join(lines)
@@ -307,6 +319,8 @@ def render_report(kv, warnings, manifest, provision, hf_status,
 # where the rest of it lives.
 JUPYTER_BLOCK = re.compile(r"<!-- IF-JUPYTER -->\n.*?<!-- END-IF-JUPYTER -->\n",
                            re.S)
+LORA_MANAGER_BLOCK = re.compile(
+    r"<!-- IF-LORA-MANAGER -->\n.*?<!-- END-IF-LORA-MANAGER -->\n", re.S)
 
 
 def jupyter_enabled(template) -> bool:
@@ -323,6 +337,14 @@ def jupyter_enabled(template) -> bool:
     return re.sub(r"\s+", "", raw).lower() != "false"
 
 
+def lora_manager_enabled(template) -> bool:
+    """template.json "lora_manager", the same rule src/lora_manager.sh uses
+    (and the same as "jupyter"): opt out, only false disables, whitespace and
+    case ignored. Pinned against the shell by tools/test_lora_manager.py."""
+    raw = str((template or {}).get("lora_manager", True))
+    return re.sub(r"\s+", "", raw).lower() != "false"
+
+
 def render_note(skeleton_path, sections_path, kv, offs, report,
                 template=None) -> str:
     md = Path(skeleton_path).read_text()
@@ -330,6 +352,10 @@ def render_note(skeleton_path, sections_path, kv, offs, report,
     md = (JUPYTER_BLOCK.sub("", md) if not jupyter_enabled(template)
           else md.replace("<!-- IF-JUPYTER -->\n", "")
                  .replace("<!-- END-IF-JUPYTER -->\n", ""))
+    # Nor one without the LoRA Manager told to open port 8190.
+    md = (LORA_MANAGER_BLOCK.sub("", md) if not lora_manager_enabled(template)
+          else md.replace("<!-- IF-LORA-MANAGER -->\n", "")
+                 .replace("<!-- END-IF-LORA-MANAGER -->\n", ""))
     name = kv.get("template_name", "").strip()
     name = re.sub(r"^comfyui-", "", name) or "ComfyUI"
     if offs:

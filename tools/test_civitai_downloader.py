@@ -13,6 +13,7 @@ import hashlib
 import importlib.util
 import io
 import os
+import re
 import sys
 import tempfile
 import types
@@ -24,12 +25,6 @@ from unittest import mock
 REPO = Path(__file__).resolve().parents[1]
 VENDOR = REPO / "vendor" / "civitai_downloader"
 SOURCE = VENDOR / "download_with_aria.py"
-EXPECTED_SOURCE_SHA256 = (
-    "c48a41b4095f6d93dda58063ed6426a8ae00e297cb7bbebb64ae0d7cdf8dc1d6"
-)
-EXPECTED_REQUIREMENTS_SHA256 = (
-    "0d0d2938e5443f318fc97363f42cffe3309df1b718cc2bf713263a68cb7bbee5"
-)
 SECRET = "sk-civitai-CANARY-DO-NOT-LOG-123456"
 
 
@@ -115,25 +110,40 @@ def resource(payload=b"verified model payload"):
 
 
 class ProvenanceTests(unittest.TestCase):
+    # The snapshot moves with tools/sync_civitai_downloader.py, so these check
+    # that it is self-consistent (what the boot check enforces) rather than
+    # pinning one upstream revision here.
     def test_snapshot_checksum_and_metadata_match(self):
-        self.assertEqual(hashlib.sha256(SOURCE.read_bytes()).hexdigest(), EXPECTED_SOURCE_SHA256)
-        checksums = (VENDOR / "SHA256SUMS").read_text(encoding="utf-8")
-        self.assertIn(f"{EXPECTED_SOURCE_SHA256}  {SOURCE.name}", checksums)
+        source_sha = hashlib.sha256(SOURCE.read_bytes()).hexdigest()
         requirements = VENDOR / "requirements.txt"
+        requirements_sha = hashlib.sha256(requirements.read_bytes()).hexdigest()
+        checksums = (VENDOR / "SHA256SUMS").read_text(encoding="utf-8")
         self.assertEqual(
-            hashlib.sha256(requirements.read_bytes()).hexdigest(),
-            EXPECTED_REQUIREMENTS_SHA256,
-        )
-        self.assertIn(
-            f"{EXPECTED_REQUIREMENTS_SHA256}  {requirements.name}", checksums
+            sorted(checksums.splitlines()),
+            sorted(
+                [
+                    f"{source_sha}  {SOURCE.name}",
+                    f"{requirements_sha}  {requirements.name}",
+                ]
+            ),
         )
         provenance = (VENDOR / "UPSTREAM.md").read_text(encoding="utf-8")
-        self.assertIn("fcba2f29e23f424984bba3f2654c59b9370ee905", provenance)
-        self.assertEqual(
+        self.assertRegex(provenance, r"Source revision: `[0-9a-f]{40}`")
+        self.assertIn(f"Vendored file SHA-256: `{source_sha}`", provenance)
+        self.assertIn(f"Requirements SHA-256: `{requirements_sha}`", provenance)
+        self.assertRegex(
             requirements.read_text(encoding="utf-8").strip(),
-            "requests==2.34.2",
+            r"^requests==[A-Za-z0-9_.+-]+$",
         )
         self.assertIn("MIT", (VENDOR / "LICENSE-NOTICE.md").read_text(encoding="utf-8"))
+
+    def test_lora_manager_snapshot_is_from_the_same_revision(self):
+        revision = r"Source revision: `([0-9a-f]{40})`"
+        downloader = (VENDOR / "UPSTREAM.md").read_text(encoding="utf-8")
+        lora = (REPO / "vendor/lora_manager/UPSTREAM.md").read_text(encoding="utf-8")
+        self.assertEqual(
+            re.search(revision, downloader).group(1), re.search(revision, lora).group(1)
+        )
 
 
 class IdentifierAndLoggingTests(unittest.TestCase):

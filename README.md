@@ -44,6 +44,7 @@ behind them. Read it before changing anything.
 | `base/Dockerfile` | The shared base image, two CUDA variants |
 | `versions.json` + `tools/versions.py` | Single source of truth for the ComfyUI pin, torch, CUDA variants and the template list |
 | `tools/comfyui_release_watch.py` + `.github/workflows/comfyui-release-watch.yml` | Daily check that opens the runtime bump PR |
+| `tools/sync_civitai_downloader.py` + `.github/workflows/civitai-downloader-sync.yml` | Hourly check that opens (or refreshes) the PR moving both vendor snapshots to `CivitAI_Downloader` `main` once its CI passed |
 | `tools/fanout_templates.py` | Opens one template PR per new base, skipping held templates |
 
 ## Approved ComfyUI base

@@ -132,6 +132,15 @@ Because the downloader and its launcher are both in the fetched checkout, moving
 them together. A rollback selects the older checkout's downloader on the next boot. Existing
 running processes remain unchanged until restart, and neither direction requires an image build.
 
+The snapshot does not drift behind upstream by hand: the `CivitAI downloader sync` workflow
+(hourly, or run it manually) runs `tools/sync_civitai_downloader.py --apply`. When the head of
+`CivitAI_Downloader` `main` has a passed `Test` run and its files differ from `vendor/`, it copies
+the downloader, its requirement and the LoRA Manager files from that one commit, regenerates both
+`SHA256SUMS` and `UPSTREAM.md`, and opens or refreshes the PR on `auto/civitai-downloader-sync`.
+It refuses an upstream change the boot checks would reject (a new LoRA Manager file, a
+non-`==` requirement, code that does not compile). It never merges and never moves `stable`, so
+review, the CircleCI `verify` run and promotion stay exactly as above.
+
 ---
 
 ## `template.json`, the configuration surface

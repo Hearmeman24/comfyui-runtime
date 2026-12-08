@@ -1,11 +1,11 @@
 # CivitAI downloader provenance
 
 - Source repository: https://github.com/Hearmeman24/CivitAI_Downloader
-- Source revision: `d30a009fc7ba227316898a371dfce3f57fcd6d4a`
+- Source revision: `ebe90fb073ea5cc210d6bd9935a4add63a58aece`
 - Source branch: `main`
-- Vendored file SHA-256: `c48a41b4095f6d93dda58063ed6426a8ae00e297cb7bbebb64ae0d7cdf8dc1d6`
+- Vendored file SHA-256: `9cccd2ff58f010fb75d86f88b5379a2d2320ffa174f9a329904903c4135a7615`
 - Requirements SHA-256: `0d0d2938e5443f318fc97363f42cffe3309df1b718cc2bf713263a68cb7bbee5`
-- Upstream CI: GitHub Actions `Test` passed at the source revision: https://github.com/Hearmeman24/CivitAI_Downloader/actions/runs/46242260297
+- Upstream CI: GitHub Actions `Test` passed at the source revision: https://github.com/Hearmeman24/CivitAI_Downloader/actions/runs/48047815874
 - Dependency snapshot: `requirements.txt` from the same source revision
 - Synced by: `tools/sync_civitai_downloader.py` (workflow `civitai-downloader-sync`)
 

@@ -128,6 +128,10 @@ TEMPLATE_KEYS = frozenset({
     # pods publish 8188 only, and an unpublished port still leaves the process
     # running and bound.
     "jupyter",
+    # lora_manager: default true; false (in any case) skips the LoRA Manager
+    # page on :8190, src/lora_manager.sh (same rule as jupyter). A template
+    # that manages LoRAs in its own app turns it off so there is one LoRA UI.
+    "lora_manager",
 })
 # per flag: folders/workflows (walk) and copy (registry) at provisioner.py
 # :199,:206,:221; default :329; extra_models :402. (CONTRACTS.md section 5b)

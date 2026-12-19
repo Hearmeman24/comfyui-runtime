@@ -452,6 +452,17 @@ def test_template_schema_accepts_jupyter():
           "E16: and it is in TEMPLATE_KEYS, not accepted by accident")
 
 
+def test_template_schema_accepts_lora_manager():
+    """src/lora_manager.sh documents "lora_manager": false as the per-template
+    opt-out (same rule as "jupyter"); a template whose own web app manages
+    LoRAs (the All-in-One) must be able to set it without CI going red."""
+    t = {"provisioning_mode": "walk", "lora_manager": False}
+    check(vm.check_template_schema(t) == [],
+          "E16: lora_manager is an allowed top-level key")
+    check("lora_manager" in vm.TEMPLATE_KEYS,
+          "E16: and it is in TEMPLATE_KEYS, not accepted by accident")
+
+
 def test_template_schema_rejects_unknown_top_level_key():
     """Measured against wan: 'flags' -> 'flag' disables the ENTIRE template and
     still exits 0 everywhere (EXECUTION.md E16)."""
@@ -845,6 +856,7 @@ def main() -> int:
         test_template_schema_accepts_entrypoint_keys,
         test_template_schema_accepts_comfy_extra_args,
         test_template_schema_accepts_jupyter,
+        test_template_schema_accepts_lora_manager,
         test_template_schema_rejects_unknown_top_level_key,
         test_template_schema_rejects_unknown_flag_key,
         test_template_schema_rejects_unknown_swap_group_and_profile_shape,

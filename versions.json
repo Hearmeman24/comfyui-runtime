@@ -1,7 +1,7 @@
 {
   "comfyui": {
-    "release": "v0.48.0",
-    "sha": "96489a738aa2b10cf8505d63348543d5d9e0595a"
+    "release": "v0.49.0",
+    "sha": "81ede5430d11d1b4020e8bf0d84fbf990896696e"
   },
   "torch": "2.11.0",
   "cuda_variants": {

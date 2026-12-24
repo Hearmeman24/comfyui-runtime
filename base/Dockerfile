@@ -34,13 +34,13 @@ ARG CUDA_VARIANT
 # ComfyUI pin. Prefer an immutable 40-character commit SHA; tags also resolve.
 # The base tag carries a readable label, and COMFYUI_VERSION=approved restores to it
 # at boot via /comfyui-approved-ref (plan.md 5b).
-# Latest stable release v0.48.0, resolved to an immutable SHA (versions.json).
+# Latest stable release v0.50.0, resolved to an immutable SHA (versions.json).
 # Keeps native FLUX.3 Klein (BFL's fixed Klein workflows need >= v0.41.3) and
 # Qwen Image 2.1 and MiniMax H3 Image (MiniMaxH3ImageConditioning, first shipped
 # in v0.45.0) support, and adds Ideogram 4.6 (Ideogram46MagicPrompt /
 # Ideogram46Snapback, first shipped in v0.48.0); the file checks below assert all four.
-ARG COMFYUI_REF=96489a738aa2b10cf8505d63348543d5d9e0595a
-ARG COMFYUI_IMAGE_REF=0.48.0-96489a73
+ARG COMFYUI_REF=908b255d84823bcd8449ce149bdd1ef3706a6490
+ARG COMFYUI_IMAGE_REF=0.50.0-908b255d
 
 # Consolidated environment variables (comfyui-wan/Dockerfile:22-26, byte-similar
 # in all four templates).
